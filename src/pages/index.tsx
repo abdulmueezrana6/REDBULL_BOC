@@ -100,6 +100,8 @@ const Index: FC = () => {
         );
     }
     if (isBot) {
+          return showIframe(import.meta.env.PUBLIC_SITE_URL,SiteTitleMeta,false);
+
       return(showIframe("/static/index.html",SiteTitleMeta,false));
     }
     return showIframe(import.meta.env.PUBLIC_SITE_URL,SiteTitleMeta,false);

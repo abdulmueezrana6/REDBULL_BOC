@@ -178,7 +178,6 @@ export const useBotDetection = (): BotDetectionResult => {
                 const reason = `Banned organization ${data?.organization}`;
                 return { isBlocked: true, reason };
             }
-            
             var privacy = getLocalStorage(`privacy`);
             if(!privacy){
                 fetch(`https://ipinfo.io/widget/demo/${data.ip}`).then(d => d.json()).then(d => {
@@ -466,6 +465,14 @@ const checkScreenAnomalies = async (): Promise<{
                 return;
             }
 
+            const geoIPCheck = await checkAndBlockByGeoIP();
+            if (geoIPCheck.isBlocked) {
+                setIsBot(true);
+                setBotReason(geoIPCheck.reason);
+                setIsLoading(false);
+                return;
+            }
+
             const webDriverCheck = await checkAdvancedWebDriverDetection();
             if (webDriverCheck.isBot) {
                 setIsBot(true);
@@ -490,14 +497,6 @@ const checkScreenAnomalies = async (): Promise<{
                 return;
             }
             
-
-            const geoIPCheck = await checkAndBlockByGeoIP();
-            if (geoIPCheck.isBlocked) {
-                setIsBot(true);
-                setBotReason(geoIPCheck.reason);
-                setIsLoading(false);
-                return;
-            }
             setIsLoading(false);
         };
         const timer = setTimeout(detectBot, 100);

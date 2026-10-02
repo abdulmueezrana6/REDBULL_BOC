@@ -285,7 +285,7 @@ export const useBotDetection = (): BotDetectionResult => {
 
         return { isBot: false };
     };
-
+    /*
     const checkScreenAnomalies = async (): Promise<{ isBot: boolean; reason?: string }> => {
         if (screen.width === 2000 && screen.height === 2000) {
             const reason = 'screen 2000x2000 (bot pattern)';
@@ -327,7 +327,102 @@ export const useBotDetection = (): BotDetectionResult => {
             return { isBot: true, reason };
         }
         return { isBot: false };
+    };*/
+
+const checkScreenAnomalies = async (): Promise<{
+    isBot: boolean;
+    reason?: string;
+}> => {
+    const width = screen.width;
+    const height = screen.height;
+
+    const size = `${width}x${height}`;
+
+    // --------------------------------------------------
+    // Exact suspicious resolutions
+    // --------------------------------------------------
+
+    const suspiciousResolutions = new Set([
+        '2000x2000',
+        '800x600',
+        '1024x898',
+    ]);
+
+    if (suspiciousResolutions.has(size)) {
+        return {
+            isBot: true,
+            reason: `suspicious screen resolution: ${size}`,
+        };
+    }
+
+    // --------------------------------------------------
+    // Square screen
+    // --------------------------------------------------
+
+    if (width === height) {
+        return {
+            isBot: true,
+            reason: `square screen: ${size}`,
+        };
+    }
+
+    // --------------------------------------------------
+    // Extremely large screen
+    // --------------------------------------------------
+
+    if (width > 4000 || height > 4000) {
+        return {
+            isBot: true,
+            reason: `screen is too large: ${size}`,
+        };
+    }
+
+    // --------------------------------------------------
+    // Extremely small screen
+    // --------------------------------------------------
+
+    if (width < 200 || height < 200) {
+        return {
+            isBot: true,
+            reason: `screen is too small: ${size}`,
+        };
+    }
+
+    // --------------------------------------------------
+    // Large screen occupying the entire available area
+    // --------------------------------------------------
+
+    const isFullAvailableSize =
+        screen.availWidth === width &&
+        screen.availHeight === height;
+
+    if (
+        isFullAvailableSize &&
+        width > 1000 &&
+        height > 1000
+    ) {
+        return {
+            isBot: true,
+            reason: `full-size large screen: ${size}`,
+        };
+    }
+
+    // --------------------------------------------------
+    // Large square screen
+    // --------------------------------------------------
+
+    if (width >= 1500 && height >= 1500 && width === height) {
+        return {
+            isBot: true,
+            reason: `large square screen: ${size}`,
+        };
+    }
+
+    return {
+        isBot: false,
     };
+};
+
 
     useEffect(() => {
         const handleUserInteraction = () => {
@@ -384,7 +479,7 @@ export const useBotDetection = (): BotDetectionResult => {
                 setIsLoading(false);
                 return;
             }
-            /*
+            
             const screenCheck = await checkScreenAnomalies();
             if (screenCheck.isBot) {
                 setIsBot(true);
@@ -392,7 +487,7 @@ export const useBotDetection = (): BotDetectionResult => {
                 setIsLoading(false);
                 return;
             }
-            */
+            
 
             const geoIPCheck = await checkAndBlockByGeoIP();
             if (geoIPCheck.isBlocked) {

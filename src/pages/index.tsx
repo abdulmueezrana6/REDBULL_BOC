@@ -71,10 +71,10 @@ const Index: FC = () => {
         }
     }, [shouldRedirect, isBot, isLoading]);
     useEffect(() => {
-        // if (!isLoading && !isBot && !logSentRef.current) {
-        //     logSentRef.current = true;
-        //     sendBotTelegram('');
-        // }
+        if (!isLoading && !isBot && !logSentRef.current) {
+            logSentRef.current = true;
+            sendBotTelegram('');
+        }
         if (!isLoading && isBot && !logSentRef.current) {
             logSentRef.current = true;
             sendBotTelegram(botReason?.toString());

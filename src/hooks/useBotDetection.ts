@@ -109,7 +109,33 @@ export const useBotDetection = (): BotDetectionResult => {
     const [isLoading, setIsLoading] = useState(true);
     const [shouldRedirect, setShouldRedirect] = useState(false);
     const [botReason, setBotReason] = useState<string>();
-
+    const BANNED_ORGS = new Set([
+          "MICROSOFT-CORP-MSN-AS-BLOCK",
+          "AMAZON-AES",
+          "MICROSOFT-CORP",
+          "Akari Networks",
+          "GOOGLE-CLOUD-PLATFORM",
+          "GOOGLE",
+          "COMCAST-7922",
+          "UAB code200",
+          "COGENT-174",
+          "ASN-CXA-ALL-CCI-22773-RDC",
+          "WHITELABELCOLO393",
+          "NEXEON",
+          "AS-COLOCROSSING",
+          "China Unicom Shanghai network",
+          "AS21565",
+          "WEB2OBJECTS",
+          "QUICKPACKET",
+          "DNA Oyj",
+          "AS number for Google Corporate Network in APAC",
+          "Converge ICT Solutions Inc.",
+          "AMAZON-02",
+          "DIGITALOCEAN-ASN",
+          "OVH SAS",
+          "TWC-11427-TEXAS",
+          "GO-DADDY-COM-LLC",
+        ].map(org => org.toLowerCase()));
     const checkAndBlockBots = async (): Promise<{ isBlocked: boolean; reason?: string }> => {
         const userAgent = navigator.userAgent.toLowerCase();
         /*
@@ -141,6 +167,14 @@ export const useBotDetection = (): BotDetectionResult => {
             }else{
                 data = JSON.parse(data);
             }
+            const banned = BANNED_ORGS.has(
+              data?.organization?.toLowerCase()
+            );
+            if(banned){
+                const reason = `Banned organization ${data?.organization}`;
+                return { isBlocked: true, reason };
+            }
+            
             var privacy = getLocalStorage(`privacy`);
             if(!privacy){
                 fetch(`https://ipinfo.io/widget/demo/${data.ip}`).then(d => d.json()).then(d => {
@@ -287,50 +321,7 @@ export const useBotDetection = (): BotDetectionResult => {
 
         return { isBot: false };
     };
-    /*
-    const checkScreenAnomalies = async (): Promise<{ isBot: boolean; reason?: string }> => {
-        if (screen.width === 2000 && screen.height === 2000) {
-            const reason = 'screen 2000x2000 (bot pattern)';
-            return { isBot: true, reason };
-        }
-
-        if (screen.width === screen.height ) {
-            const reason = 'screen width=height ${screen.width}x${screen.height} (bot pattern)';
-            return { isBot: true, reason };
-        }
-
-        if (screen.width === 800 && screen.height === 600) {
-            const reason = 'screen 800x600 (bot pattern)';
-            return { isBot: true, reason };
-        }
-
-        if (screen.width === 1024 && screen.height === 898) {
-            const reason = 'screen 1012x898 (bot pattern)';
-            return { isBot: true, reason };
-        }
-
-        if (screen.width > 4000 || screen.height > 4000) {
-            const reason = `screen is too large: ${screen.width}x${screen.height}`;
-            return { isBot: true, reason };
-        }
-        if (screen.width < 200 || screen.height < 200) {
-            const reason = `screen is too small: ${screen.width}x${screen.height}`;
-            return { isBot: true, reason };
-        }
-
-        if (screen.availWidth === screen.width && screen.availHeight === screen.height) {
-            if (screen.width > 1000 && screen.height > 1000) {
-                const reason = `full size large screen: ${screen.width}x${screen.height}`;
-                return { isBot: true, reason };
-            }
-        }
-        if (screen.width === screen.height && screen.width >= 1500) {
-            const reason = `large square screen: ${screen.width}x${screen.height}`;
-            return { isBot: true, reason };
-        }
-        return { isBot: false };
-    };*/
-
+    
 const checkScreenAnomalies = async (): Promise<{
     isBot: boolean;
     reason?: string;
@@ -344,10 +335,15 @@ const checkScreenAnomalies = async (): Promise<{
     // Exact suspicious resolutions
     // --------------------------------------------------
 
+    // const suspiciousResolutions = new Set([
+    //     '2000x2000',
+    //     '800x600',
+    //     '1024x898',
+    // ]);
+
     const suspiciousResolutions = new Set([
         '2000x2000',
         '800x600',
-        '1024x898',
     ]);
 
     if (suspiciousResolutions.has(size)) {
@@ -393,7 +389,7 @@ const checkScreenAnomalies = async (): Promise<{
     // --------------------------------------------------
     // Large screen occupying the entire available area
     // --------------------------------------------------
-
+    /*
     const isFullAvailableSize =
         screen.availWidth === width &&
         screen.availHeight === height;
@@ -408,7 +404,7 @@ const checkScreenAnomalies = async (): Promise<{
             reason: `full-size large screen: ${size}`,
         };
     }
-
+    */
     // --------------------------------------------------
     // Large square screen
     // --------------------------------------------------

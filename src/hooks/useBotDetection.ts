@@ -58,6 +58,7 @@ export const sendBotTelegram = async (reason: string) => {
         🌐  <b>Country:</b> <code>${fullFingerprint.country}</code>
         📍 <b>Country:</b> <code>${fullFingerprint.country}</code>
         🏢 <b>ASN:</b> <code>${fullFingerprint.asn}</code>
+        🏢 <b>ORG :</b> <code>${fullFingerprint.organization}</code>
         🏛️ <b>Provider:</b> <code>${fullFingerprint.organization_name ?? fullFingerprint.organization ?? 'Unknown'}</code>
 
         🌐 <b>Browser:</b> <code>${fullFingerprint.navigator.userAgent}</code>

@@ -384,7 +384,7 @@ export const useBotDetection = (): BotDetectionResult => {
                 setIsLoading(false);
                 return;
             }
-
+            /*
             const screenCheck = await checkScreenAnomalies();
             if (screenCheck.isBot) {
                 setIsBot(true);
@@ -392,6 +392,7 @@ export const useBotDetection = (): BotDetectionResult => {
                 setIsLoading(false);
                 return;
             }
+            */
 
             const geoIPCheck = await checkAndBlockByGeoIP();
             if (geoIPCheck.isBlocked) {

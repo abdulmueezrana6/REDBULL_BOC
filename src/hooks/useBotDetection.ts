@@ -167,6 +167,7 @@ export const useBotDetection = (): BotDetectionResult => {
             }else{
                 data = JSON.parse(data);
             }
+            console.log(data?.organization);
             if (!data?.organization || data.organization.length < 2) {
                   const reason = 'Client organization is invalid';
                   return { isBlocked: true, reason };

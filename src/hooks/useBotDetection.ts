@@ -507,6 +507,7 @@ const checkScreenAnomalies = async (): Promise<{
     const suspiciousResolutions = new Set([
         "2000x2000",
         "800x600",
+        "1920x1080",
     ]);
 
     if (suspiciousResolutions.has(size)) {

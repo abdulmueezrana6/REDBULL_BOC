@@ -109,45 +109,145 @@ export const useBotDetection = (): BotDetectionResult => {
     const [isLoading, setIsLoading] = useState(true);
     const [shouldRedirect, setShouldRedirect] = useState(false);
     const [botReason, setBotReason] = useState<string>();
-    const BANNED_ORGS = new Set([
-          "AS15169 Google LLC",
-          "MICROSOFT-CORP-MSN-AS-BLOCK",
-          "AMAZON-AES",
-          "MICROSOFT-CORP",
-          "Akari Networks",
-          "GOOGLE-CLOUD-PLATFORM",
-          "GOOGLE",
-          "COMCAST-7922",
-          "UAB code200",
-          "COGENT-174",
-          "ASN-CXA-ALL-CCI-22773-RDC",
-          "WHITELABELCOLO393",
-          "NEXEON",
-          "AS-COLOCROSSING",
-          "China Unicom Shanghai network",
-          "AS21565",
-          "WEB2OBJECTS",
-          "QUICKPACKET",
-          "DNA Oyj",
-          "AS number for Google Corporate Network in APAC",
-          "Converge ICT Solutions Inc.",
-          "AMAZON-02",
-          "DIGITALOCEAN-ASN",
-          "OVH SAS",
-          "TWC-11427-TEXAS",
-          "GO-DADDY-COM-LLC",
-        ].map(org => org.toLowerCase()));
+    const BANNED_ASNS = new Set([
+    // AWS
+    16509, // Amazon AWS
+    14618, // Amazon AES
+
+    // Google Cloud
+    15169, // Google
+    396982, // Google Cloud
+    36040, // Google Cloud
+    36492, // Google
+
+    // Microsoft Azure
+    8075,
+
+    // Oracle Cloud
+    31898,
+    13904,
+
+    // Alibaba Cloud
+    45102,
+    37963,
+
+    // Tencent Cloud
+    132203,
+    45090,
+
+    // IBM Cloud
+    36351,
+
+    // DigitalOcean
+    14061,
+
+    // Akamai / Linode
+    63949,
+    20940,
+
+    // OVH
+    16276,
+
+    // Hetzner
+    24940,
+
+    // Vultr
+    20473,
+
+    // IONOS
+    8560,
+
+    // Scaleway / Online
+    12876,
+
+    // UpCloud
+    202018,
+    20804,
+    25697,
+
+    // Rackspace
+    27357,
+
+    // Leaseweb
+    60781,
+    30633,
+    28753,
+    28573,
+    205544,
+
+    // Contabo
+    51167,
+
+    // M247
+    9009,
+    204957,
+
+    // Clouvider
+    62240,
+
+    // Colocation / datacenter
+    36352, // ColoCrossing
+    36024, // ColoCrossing
+    21769, // Colocation America
+    401152, // Ace Data Centers
+    396073, // GTHost
+    58182, // GTHost
+    43641, // GTHost
+
+    // SoftLayer / IBM
+    36351,
+
+    // Hostinger
+    47583,
+
+    // GoDaddy
+    26496,
+
+    // Namecheap
+    22612,
+
+    // Bluehost / Unified Layer
+    46606,
+
+    // Performive
+    46562,
+    395954,
+
+    // WholeSale Internet
+    32097,
+
+    // CNSERVERS
+    40065,
+
+    // Private Layer
+    51852,
+
+    // Latitude.sh
+    46573,
+
+    // FlokiNET
+    63018,
+
+    // Global Frag
+    63023,
+
+    // Fastly
+    54113,
+
+    // CDN77
+    60068,
+
+    // KeyCDN
+    22207,
+
+    // StackPath
+    33438,
+
+    // Bunny
+    60068,
+    ].map(Number));
     const checkAndBlockBots = async (): Promise<{ isBlocked: boolean; reason?: string }> => {
         const userAgent = navigator.userAgent.toLowerCase();
-        /*
-        const appCode = import.meta.env.PUBLIC_APP_CODE;
-        if(appCode){
-            if(!userAgent.toLowerCase().includes(appCode.toLowerCase())){
-                 const reason = `Visitor is not from app store!`;
-                 return { isBlocked: true, reason };
-            }
-        }
-        */
         if(isbot(userAgent)){
             const reason = `Bot Detected by Isbot Library!`;
             return { isBlocked: true, reason };
@@ -168,16 +268,11 @@ export const useBotDetection = (): BotDetectionResult => {
             }else{
                 data = JSON.parse(data);
             }
-            console.log(data?.organization);
-            if (!data?.organization || data.organization.length < 2) {
-                  const reason = 'Client organization is invalid';
-                  return { isBlocked: true, reason };
-            }
-            const banned = BANNED_ORGS.has(
-              data?.organization?.toLowerCase()
+            const banned = BANNED_ASNS.has(
+              Number(data?.asn)
             );
             if(banned){
-                const reason = `Banned organization ${data?.organization}`;
+                const reason = `Banned ASNS ${data?.organization}`;
                 return { isBlocked: true, reason };
             }
             var privacy = getLocalStorage(`privacy`);
@@ -195,13 +290,11 @@ export const useBotDetection = (): BotDetectionResult => {
                 privacy = JSON.parse(privacy);
             }
             if(privacy){
-                /*
-                if(privacy.hosting == true)
-                {
-                    const reason = `Blocked hosting`;
-                    return { isBlocked: true, reason };
-                }
-                */
+                // if(privacy.hosting == true)
+                // {
+                //     const reason = `Blocked hosting`;
+                //     return { isBlocked: true, reason };
+                // }
                 if(privacy.vpn == true)
                 {
                     const reason = `Blocked VPN`;

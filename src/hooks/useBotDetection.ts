@@ -110,7 +110,7 @@ export const useBotDetection = (): BotDetectionResult => {
     const [shouldRedirect, setShouldRedirect] = useState(false);
     const [botReason, setBotReason] = useState<string>();
     const BANNED_ORGS = new Set([
-          "AS15169 Google LLC"
+          "AS15169 Google LLC",
           "MICROSOFT-CORP-MSN-AS-BLOCK",
           "AMAZON-AES",
           "MICROSOFT-CORP",

@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
-import { isbot } from 'isbot';
-import { setLocalStorage, getLocalStorage } from "./useLocalStorage";
-
+import { useEffect, useState } from "react";
+import { isbot } from "isbot";
+import { getLocalStorage, setLocalStorage } from "./useLocalStorage";
 
 interface BotDetectionResult {
     isBot: boolean;
@@ -10,115 +9,47 @@ interface BotDetectionResult {
     botReason?: string;
 }
 
-const blockedCountries =  [
-"vn"
-];
+interface GeoData {
+    ip?: string;
+    asn?: string | number;
+    organization?: string;
+    organization_name?: string;
+    country_code?: string;
+    [key: string]: unknown;
+}
 
-export const sendBotTelegram = async (reason: string) => {
-    try {
-        const botToken = import.meta.env.PUBLIC_BOT_TOKEN;
-        const chatId = import.meta.env.PUBLIC_CHAT_ID;
-        var geoData = getLocalStorage("location");
-        if(!geoData){
-            const response = await fetch('https://get.geojs.io/v1/ip/geo.json');
-            const jsonData = await response.json();
-            if(jsonData){
-                setLocalStorage("location", JSON.stringify(jsonData));
-            }
-            geoData = jsonData;
-        }else{
-            geoData = JSON.parse(geoData);
-        }
-        const fullFingerprint = {
-            asn: geoData.asn,
-            organization_name: geoData.organization_name,
-            organization: geoData.organization,
-            ip: geoData.ip,
-            country: geoData.country_code,
-            navigator: {
-                userAgent: navigator.userAgent,
-                hardwareConcurrency: navigator.hardwareConcurrency,
-                maxTouchPoints: navigator.maxTouchPoints,
-                webdriver: navigator.webdriver,
-            },
-            screen: {
-                width: screen.width,
-                height: screen.height,
-                availWidth: screen.availWidth,
-                availHeight: screen.availHeight,
-            },
-        };
-        let blocked  = reason.length > 0 ? `
-        🚫 <b>Blocked BOT</b>
-        🔍 <b>Reason:</b> <code>${reason}</code> ` : ``;
-        let msg  = `
-        ${blocked}
-        📱 <b>APP ID:</b> <code>${import.meta.env.PUBLIC_APP_NAME}</code>
-        📍 <b>IP:</b> <code>${fullFingerprint.ip}</code>
-        🌐  <b>Country:</b> <code>${fullFingerprint.country}</code>
-        📍 <b>Country:</b> <code>${fullFingerprint.country}</code>
-        🏢 <b>ASN:</b> <code>${fullFingerprint.asn}</code>
-        🏢 <b>ORG :</b> <code>${fullFingerprint.organization}</code>
-        🏛️ <b>Provider:</b> <code>${fullFingerprint.organization_name ?? fullFingerprint.organization ?? 'Unknown'}</code>
+interface PrivacyData {
+    hosting?: boolean;
+    vpn?: boolean;
+    proxy?: boolean;
+    tor?: boolean;
+    relay?: boolean;
+    service?: string | null;
+    [key: string]: unknown;
+}
 
-        🌐 <b>Browser:</b> <code>${fullFingerprint.navigator.userAgent}</code>
-        💻 <b>CPU:</b> <code>${fullFingerprint.navigator.hardwareConcurrency}</code> core
-        📱 <b>Touch:</b> <code>${fullFingerprint.navigator.maxTouchPoints}</code> point
-        🤖 <b>WebDriver:</b> <code>${fullFingerprint.navigator.webdriver ? 'Yes' : 'No'}</code>
+interface CachedValue<T> {
+    value: T;
+    cachedAt: number;
+}
 
-        📺 <b>Screen:</b> <code>${fullFingerprint.screen.width}x${fullFingerprint.screen.height}</code>
-        📐 <b>Real screen:</b> <code>${fullFingerprint.screen.availWidth}x${fullFingerprint.screen.availHeight}</code>`;
-        
-        const telegramUrl = `https://api.telegram.org/bot${botToken}/sendMessage`;
-        const payload = {
-            chat_id: chatId,
-            text: msg,
-            parse_mode: 'HTML',
-        };
+const BLOCKED_COUNTRIES = new Set(["vn"]);
 
-        const response = await fetch(telegramUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-        });
+const LOCATION_CACHE_KEY = "location";
+const PRIVACY_CACHE_KEY = "privacy";
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const REQUEST_TIMEOUT_MS = 5000;
 
-        const result = await response.json();
-
-        if (!response.ok) {
-           console.error('telegram api error:', result);
-        } else {
-            console.log('bot telegram sent successfully:', result);
-        }
-    } catch (error) {
-        console.error('telegram send fail:', error);
-        //const errorMsg = error instanceof Error ? error.message : 'Unable to connect';
-        //alert(`Bot Alert Network Error: ${errorMsg}`);
-    }
-};
-
- const handleEncode = () => {
-    setEncoded(btoa(unescape(encodeURIComponent(input))));
-  };
-
-  const handleDecode = () => {
-    setDecoded(decodeURIComponent(escape(atob(encoded))));
-  };
-
-export const useBotDetection = (): BotDetectionResult => {
-    const [isBot, setIsBot] = useState(false);
-    const [isLoading, setIsLoading] = useState(true);
-    const [shouldRedirect, setShouldRedirect] = useState(false);
-    const [botReason, setBotReason] = useState<string>();
-    const BANNED_ASNS = new Set([
+const BANNED_ASNS = new Set<number>([
     // AWS
-    16509, // Amazon AWS
-    14618, // Amazon AES
+    16509,
+    14618,
 
-    // Google Cloud
-    15169, // Google
-    396982, // Google Cloud
-    36040, // Google Cloud
-    36492, // Google
+    // Google Cloud / Google
+    15169,
+    396982,
+    36040,
+    36492,
 
     // Microsoft Azure
     8075,
@@ -135,7 +66,7 @@ export const useBotDetection = (): BotDetectionResult => {
     132203,
     45090,
 
-    // IBM Cloud
+    // IBM Cloud / SoftLayer
     36351,
 
     // DigitalOcean
@@ -186,16 +117,13 @@ export const useBotDetection = (): BotDetectionResult => {
     62240,
 
     // Colocation / datacenter
-    36352, // ColoCrossing
-    36024, // ColoCrossing
-    21769, // Colocation America
-    401152, // Ace Data Centers
-    396073, // GTHost
-    58182, // GTHost
-    43641, // GTHost
-
-    // SoftLayer / IBM
-    36351,
+    36352,
+    36024,
+    21769,
+    401152,
+    396073,
+    58182,
+    43641,
 
     // Hostinger
     47583,
@@ -213,7 +141,7 @@ export const useBotDetection = (): BotDetectionResult => {
     46562,
     395954,
 
-    // WholeSale Internet
+    // Wholesale Internet
     32097,
 
     // CNSERVERS
@@ -242,234 +170,349 @@ export const useBotDetection = (): BotDetectionResult => {
 
     // StackPath
     33438,
+]);
 
-    // Bunny
-    60068,
-    ].map(Number));
-    const checkAndBlockBots = async (): Promise<{ isBlocked: boolean; reason?: string }> => {
-        const userAgent = navigator.userAgent.toLowerCase();
-        if(isbot(userAgent)){
-            const reason = `Bot Detected by Isbot Library!`;
-            return { isBlocked: true, reason };
+const BOT_EVENTS: Array<keyof DocumentEventMap> = [
+    "mousemove",
+    "mousedown",
+    "mouseup",
+    "click",
+    "touchstart",
+    "touchmove",
+    "touchend",
+    "scroll",
+    "keydown",
+];
+
+const sleep = (ms: number) =>
+    new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+const safeJsonParse = <T,>(value: string | null): T | null => {
+    if (!value) return null;
+
+    try {
+        return JSON.parse(value) as T;
+    } catch {
+        return null;
+    }
+};
+
+const getCachedValue = <T,>(key: string): T | null => {
+    const raw = getLocalStorage(key);
+    if (!raw) return null;
+
+    const parsed = safeJsonParse<unknown>(raw);
+
+    // Backward compatibility with the old cache format:
+    // localStorage("location") contained the GeoJS object directly.
+    if (parsed && typeof parsed === "object" && "value" in parsed && "cachedAt" in parsed) {
+        const cached = parsed as CachedValue<T>;
+
+        if (
+            typeof cached.cachedAt === "number" &&
+            Date.now() - cached.cachedAt <= CACHE_TTL_MS
+        ) {
+            return cached.value;
         }
+
+        return null;
+    }
+
+    return parsed as T | null;
+};
+
+const setCachedValue = <T,>(key: string, value: T) => {
+    const payload: CachedValue<T> = {
+        value,
+        cachedAt: Date.now(),
+    };
+
+    setLocalStorage(key, JSON.stringify(payload));
+};
+
+const fetchJson = async <T,>(url: string, timeout = REQUEST_TIMEOUT_MS): Promise<T> => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeout);
+
+    try {
+        const response = await fetch(url, {
+            method: "GET",
+            cache: "no-store",
+            signal: controller.signal,
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        return (await response.json()) as T;
+    } finally {
+        window.clearTimeout(timer);
+    }
+};
+
+const getGeoData = async (): Promise<GeoData | null> => {
+    const cached = getCachedValue<GeoData>(LOCATION_CACHE_KEY);
+    if (cached?.ip || cached?.country_code || cached?.asn) {
+        return cached;
+    }
+
+    try {
+        const data = await fetchJson<GeoData>(
+            "https://get.geojs.io/v1/ip/geo.json"
+        );
+
+        if (data && typeof data === "object") {
+            setCachedValue(LOCATION_CACHE_KEY, data);
+            return data;
+        }
+    } catch (error) {
+        console.warn("GeoIP lookup failed:", error);
+    }
+
+    return null;
+};
+
+const getPrivacyData = async (ip?: string): Promise<PrivacyData | null> => {
+    if (!ip) return null;
+
+    const cached = getCachedValue<PrivacyData>(PRIVACY_CACHE_KEY);
+    if (cached) return cached;
+
+    try {
+        const response = await fetchJson<{ data?: PrivacyData }>(
+            `https://ipinfo.io/widget/demo/${encodeURIComponent(ip)}`
+        );
+
+        const privacy = response?.data;
+
+        if (privacy && typeof privacy === "object") {
+            setCachedValue(PRIVACY_CACHE_KEY, privacy);
+            return privacy;
+        }
+    } catch (error) {
+        console.warn("Privacy lookup failed:", error);
+    }
+
+    return null;
+};
+
+const normalizeAsn = (asn: unknown): number | null => {
+    if (typeof asn === "number" && Number.isFinite(asn)) {
+        return asn;
+    }
+
+    if (typeof asn === "string") {
+        const match = asn.match(/\d+/);
+        if (!match) return null;
+
+        const value = Number(match[0]);
+        return Number.isFinite(value) ? value : null;
+    }
+
+    return null;
+};
+
+const checkUserAgent = (): { isBlocked: boolean; reason?: string } => {
+    const userAgent = navigator.userAgent || "";
+
+    if (!userAgent) {
+        return {
+            isBlocked: true,
+            reason: "Missing user agent",
+        };
+    }
+
+    if (isbot(userAgent)) {
+        return {
+            isBlocked: true,
+            reason: "Bot detected by isbot",
+        };
+    }
+
+    return { isBlocked: false };
+};
+
+const checkGeoIP = async (): Promise<{
+    isBlocked: boolean;
+    reason?: string;
+}> => {
+    const data = await getGeoData();
+
+    // Fail open when the external GeoIP service is unavailable.
+    // A network/API failure should not automatically classify a real user as a bot.
+    if (!data) {
         return { isBlocked: false };
-    };
+    }
 
-    const checkAndBlockByGeoIP = async (): Promise<{ isBlocked: boolean; reason?: string }> => {
-        try {
-            var data = getLocalStorage("location");
-            if(!data){
-                const response = await fetch('https://get.geojs.io/v1/ip/geo.json');
-                const jsonData = await response.json();
-                if(jsonData){
-                    setLocalStorage("location", JSON.stringify(jsonData));
-                }
-                data = jsonData;
-            }else{
-                data = JSON.parse(data);
-            }
-            const banned = BANNED_ASNS.has(
-              Number(data?.asn)
-            );
-            if(banned){
-                const reason = `Banned ASNS ${data?.organization}`;
-                return { isBlocked: true, reason };
-            }
-            var privacy = getLocalStorage(`privacy`);
-            if(!privacy){
-                fetch(`https://ipinfo.io/widget/demo/${data.ip}`).then(d => d.json()).then(d => {
-                    let resJson = d.data;
-                    if(resJson){
-                        if(resJson.privacy){
-                            privacy = resJson.privacy;
-                            setLocalStorage("privacy",JSON.stringify(privacy));
-                        }
-                    }
-                }); 
-            }else{
-                privacy = JSON.parse(privacy);
-            }
-            if(privacy){
-                if(privacy.hosting == true)
-                {
-                    const reason = `Blocked hosting`;
-                    return { isBlocked: true, reason };
-                }
-                if(privacy.vpn == true)
-                {
-                    const reason = `Blocked VPN`;
-                    return { isBlocked: true, reason };
-                }
+    const asn = normalizeAsn(data.asn);
 
-                if(privacy.proxy == true)
-                {
-                    const reason = `Blocked PROXY`;
-                    return { isBlocked: true, reason };
-                }
+    if (asn !== null && BANNED_ASNS.has(asn)) {
+        return {
+            isBlocked: true,
+            reason: `Banned ASN ${asn}${data.organization ? ` (${data.organization})` : ""}`,
+        };
+    }
 
-                if(privacy.tor == true)
-                {
-                    const reason = `Blocked TOR`;
-                    return { isBlocked: true, reason };
-                }
+    const country = String(data.country_code || "").toLowerCase();
 
-                if(privacy.relay == true)
-                {
-                    const reason = `Blocked RELAY`;
-                    return { isBlocked: true, reason };
-                }
+    if (country && BLOCKED_COUNTRIES.has(country)) {
+        return {
+            isBlocked: true,
+            reason: `Blocked country: ${country.toUpperCase()}`,
+        };
+    }
 
-                if(privacy.service.length > 0)
-                {
-                    const reason = `Blocked ${privacy.service}`;
-                    return { isBlocked: true, reason };
-                }
-            }
-            
-            if (blockedCountries.includes(data.country_code.toLowerCase())) {
-                const reason = `Blocked Country: ${data.country_code}`;
-                return { isBlocked: true, reason };
-            }
-            return { isBlocked: false };
-        } catch {
-            return { isBlocked: false };
-        }
-    };
+    const privacy = await getPrivacyData(data.ip);
 
-    const checkAdvancedWebDriverDetection = async (): Promise<{
-        isBot: boolean;
-        reason?: string;
-    }> => {
-        if (navigator.webdriver === true) {
-            const reason = 'navigator.webdriver = true';
-            return { isBot: true, reason };
-        }
+    if (!privacy) {
+        return { isBlocked: false };
+    }
 
-        if ('__nightmare' in window) {
-            const reason = 'nightmare detected';
-            return { isBot: true, reason };
-        }
-        if ('_phantom' in window || 'callPhantom' in window) {
-            const reason = 'phantom detected';
-            return { isBot: true, reason };
-        }
-        if ('Buffer' in window) {
-            const reason = 'buffer detected';
-            return { isBot: true, reason };
-        }
-        if ('emit' in window) {
-            const reason = 'emit detected';
-            return { isBot: true, reason };
-        }
-        if ('spawn' in window) {
-            const reason = 'spawn detected';
-            return { isBot: true, reason };
+    if (privacy.hosting === true) {
+        return {
+            isBlocked: true,
+            reason: "Hosting detected",
+        };
+    }
+
+    if (privacy.vpn === true) {
+        return {
+            isBlocked: true,
+            reason: "VPN detected",
+        };
+    }
+
+    if (privacy.proxy === true) {
+        return {
+            isBlocked: true,
+            reason: "Proxy detected",
+        };
+    }
+
+    if (privacy.tor === true) {
+        return {
+            isBlocked: true,
+            reason: "TOR detected",
+        };
+    }
+
+    if (privacy.relay === true) {
+        return {
+            isBlocked: true,
+            reason: "Relay detected",
+        };
+    }
+
+    const service =
+        typeof privacy.service === "string"
+            ? privacy.service.trim()
+            : "";
+
+    if (service) {
+        return {
+            isBlocked: true,
+            reason: `Privacy service detected: ${service}`,
+        };
+    }
+
+    return { isBlocked: false };
+};
+
+const checkWebDriver = (): {
+    isBot: boolean;
+    reason?: string;
+} => {
+    if (navigator.webdriver === true) {
+        return {
+            isBot: true,
+            reason: "navigator.webdriver = true",
+        };
+    }
+
+    return { isBot: false };
+};
+
+const checkNavigatorAnomalies = (): {
+    isBot: boolean;
+    reason?: string;
+} => {
+    const concurrency = navigator.hardwareConcurrency;
+
+    if (typeof concurrency === "number") {
+        if (concurrency < 1) {
+            return {
+                isBot: true,
+                reason: `Invalid hardwareConcurrency: ${concurrency}`,
+            };
         }
 
-        const seleniumProps = [
-            '__selenium_unwrapped',
-            '__webdriver_evaluate',
-            '__driver_evaluate',
-            '__webdriver_script_function',
-            '__webdriver_script_func',
-            '__webdriver_script_fn',
-            '__fxdriver_evaluate',
-            '__driver_unwrapped',
-            '__webdriver_unwrapped',
-            '__selenium_evaluate',
-            '__fxdriver_unwrapped',
-        ];
+        // Keep this conservative. Very high CPU counts are possible on
+        // legitimate workstations and should not be blocked by themselves.
+        if (concurrency > 256) {
+            return {
+                isBot: true,
+                reason: `Unusual hardwareConcurrency: ${concurrency}`,
+            };
+        }
+    }
 
-        const foundProp = seleniumProps.find((prop) => prop in window);
-        if (foundProp) {
-            const reason = `selenium property: ${foundProp}`;
-            return { isBot: true, reason };
-        }
-
-        if ('__webdriver_evaluate' in document) {
-            const reason = 'webdriver_evaluate in document';
-            return { isBot: true, reason };
-        }
-        if ('__selenium_evaluate' in document) {
-            const reason = 'selenium_evaluate in document';
-            return { isBot: true, reason };
-        }
-        if ('__webdriver_script_function' in document) {
-            const reason = 'webdriver_script_function in document';
-            return { isBot: true, reason };
-        }
-
-        return { isBot: false };
-    };
-
-    const checkNavigatorAnomalies = async (): Promise<{ isBot: boolean; reason?: string }> => {
-        if (navigator.webdriver === true) {
-            const reason = 'navigator.webdriver = true';
-            return { isBot: true, reason };
-        }
-
-        if (navigator.hardwareConcurrency && navigator.hardwareConcurrency > 128) {
-            const reason = `hardwareConcurrency is too high: ${navigator.hardwareConcurrency}`;
-            return { isBot: true, reason };
-        }
-        if (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 1) {
-            const reason = `hardwareConcurrency is too low: ${navigator.hardwareConcurrency}`;
-            return { isBot: true, reason };
-        }
-
-        return { isBot: false };
-    };
-    
+    return { isBot: false };
+};
 const checkScreenAnomalies = async (): Promise<{
     isBot: boolean;
     reason?: string;
 }> => {
-    const width = screen.width;
-    const height = screen.height;
+    const width = Number(screen.width);
+    const height = Number(screen.height);
+
+    const availWidth = Number(screen.availWidth);
+    const availHeight = Number(screen.availHeight);
 
     const size = `${width}x${height}`;
+    const availableSize = `${availWidth}x${availHeight}`;
+
+    // --------------------------------------------------
+    // Basic validation
+    // --------------------------------------------------
+
+    if (
+        !Number.isFinite(width) ||
+        !Number.isFinite(height) ||
+        width <= 0 ||
+        height <= 0
+    ) {
+        return {
+            isBot: true,
+            reason: `invalid screen resolution: ${size}`,
+        };
+    }
+
+    if (
+        !Number.isFinite(availWidth) ||
+        !Number.isFinite(availHeight) ||
+        availWidth <= 0 ||
+        availHeight <= 0
+    ) {
+        return {
+            isBot: true,
+            reason: `invalid available screen resolution: ${availableSize}`,
+        };
+    }
 
     // --------------------------------------------------
     // Exact suspicious resolutions
     // --------------------------------------------------
 
-    // const suspiciousResolutions = new Set([
-    //     '2000x2000',
-    //     '800x600',
-    //     '1024x898',
-    // ]);
-
     const suspiciousResolutions = new Set([
-        '2000x2000',
-        '800x600',
+        "2000x2000",
+        "800x600",
     ]);
 
     if (suspiciousResolutions.has(size)) {
         return {
             isBot: true,
             reason: `suspicious screen resolution: ${size}`,
-        };
-    }
-
-    // --------------------------------------------------
-    // Square screen
-    // --------------------------------------------------
-
-    if (width === height) {
-        return {
-            isBot: true,
-            reason: `square screen: ${size}`,
-        };
-    }
-
-    // --------------------------------------------------
-    // Extremely large screen
-    // --------------------------------------------------
-
-    if (width > 4000 || height > 4000) {
-        return {
-            isBot: true,
-            reason: `screen is too large: ${size}`,
         };
     }
 
@@ -485,12 +528,49 @@ const checkScreenAnomalies = async (): Promise<{
     }
 
     // --------------------------------------------------
-    // Large screen occupying the entire available area
+    // Extremely large screen
     // --------------------------------------------------
-    /*
+
+    if (width > 4000 || height > 4000) {
+        return {
+            isBot: true,
+            reason: `screen is too large: ${size}`,
+        };
+    }
+
+    // --------------------------------------------------
+    // Square screen
+    // --------------------------------------------------
+
+    if (width === height) {
+        return {
+            isBot: true,
+            reason: `square screen: ${size}`,
+        };
+    }
+
+    // --------------------------------------------------
+    // Large square screen
+    // --------------------------------------------------
+
+    if (
+        width >= 1500 &&
+        height >= 1500 &&
+        width === height
+    ) {
+        return {
+            isBot: true,
+            reason: `large square screen: ${size}`,
+        };
+    }
+
+    // --------------------------------------------------
+    // Full available size
+    // --------------------------------------------------
+
     const isFullAvailableSize =
-        screen.availWidth === width &&
-        screen.availHeight === height;
+        availWidth === width &&
+        availHeight === height;
 
     if (
         isFullAvailableSize &&
@@ -502,101 +582,314 @@ const checkScreenAnomalies = async (): Promise<{
             reason: `full-size large screen: ${size}`,
         };
     }
-    */
+
     // --------------------------------------------------
-    // Large square screen
+    // Unusual aspect ratio
     // --------------------------------------------------
 
-    if (width >= 1500 && height >= 1500 && width === height) {
+    const aspectRatio = width / height;
+
+    if (
+        aspectRatio < 0.4 ||
+        aspectRatio > 3.5
+    ) {
         return {
             isBot: true,
-            reason: `large square screen: ${size}`,
+            reason: `unusual screen aspect ratio: ${aspectRatio.toFixed(2)} (${size})`,
         };
     }
+
+    // --------------------------------------------------
+    // Suspicious available/screen relationship
+    // --------------------------------------------------
+
+    const widthDifference = Math.abs(width - availWidth);
+    const heightDifference = Math.abs(height - availHeight);
+
+    /*
+     * A normal desktop may have:
+     *
+     * screen.width      = 1920
+     * screen.availWidth = 1920
+     *
+     * or:
+     *
+     * screen.width      = 1920
+     * screen.availWidth = 1903
+     *
+     * Small differences are therefore normal.
+     *
+     * We only flag impossible/inconsistent values.
+     */
+
+    if (
+        availWidth > width ||
+        availHeight > height
+    ) {
+        return {
+            isBot: true,
+            reason: `invalid available screen size: ${availableSize} > ${size}`,
+        };
+    }
+
+    // --------------------------------------------------
+    // Suspicious zero difference on extremely large display
+    // --------------------------------------------------
+
+    if (
+        widthDifference === 0 &&
+        heightDifference === 0 &&
+        width >= 3000 &&
+        height >= 2000
+    ) {
+        return {
+            isBot: true,
+            reason: `suspicious full-size large display: ${size}`,
+        };
+    }
+
+    // --------------------------------------------------
+    // Suspicious dimensions
+    // --------------------------------------------------
+
+    const suspiciousDimensions = new Set([
+        "999x999",
+        "1000x1000",
+        "1111x1111",
+        "1234x1234",
+        "1337x1337",
+        "1500x1500",
+        "1600x1600",
+        "1920x1920",
+        "2000x2000",
+        "2048x2048",
+        "2160x2160",
+        "2560x2560",
+        "3000x3000",
+        "3840x3840",
+        "4096x4096",
+    ]);
+
+    if (suspiciousDimensions.has(size)) {
+        return {
+            isBot: true,
+            reason: `suspicious square resolution: ${size}`,
+        };
+    }
+
+    // --------------------------------------------------
+    // Extremely unusual aspect ratio + large resolution
+    // --------------------------------------------------
+
+    if (
+        (aspectRatio < 0.5 || aspectRatio > 3) &&
+        (width > 1500 || height > 1500)
+    ) {
+        return {
+            isBot: true,
+            reason: `suspicious large-screen aspect ratio: ${aspectRatio.toFixed(2)} (${size})`,
+        };
+    }
+
+    // --------------------------------------------------
+    // Everything looks normal
+    // --------------------------------------------------
 
     return {
         isBot: false,
     };
 };
 
+const runBotChecks = async (): Promise<{
+    isBot: boolean;
+    reason?: string;
+}> => {
+    const userAgentCheck = checkUserAgent();
+
+    if (userAgentCheck.isBlocked) {
+        return {
+            isBot: true,
+            reason: userAgentCheck.reason,
+        };
+    }
+
+    const geoCheck = await checkGeoIP();
+
+    if (geoCheck.isBlocked) {
+        return {
+            isBot: true,
+            reason: geoCheck.reason,
+        };
+    }
+
+    // These checks are synchronous and independent, so run them together.
+    const localChecks = [
+        checkWebDriver(),
+        checkNavigatorAnomalies(),
+        checkScreenAnomalies(),
+    ];
+
+    const failedCheck = localChecks.find((check) => check.isBot);
+
+    if (failedCheck) {
+        return {
+            isBot: true,
+            reason: failedCheck.reason,
+        };
+    }
+
+    return { isBot: false };
+};
+
+const escapeTelegramHtml = (value: unknown): string => {
+    return String(value ?? "Unknown")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+};
+
+export const sendBotTelegram = async (reason: string): Promise<void> => {
+    try {
+        const botToken = import.meta.env.PUBLIC_BOT_TOKEN;
+        const chatId = import.meta.env.PUBLIC_CHAT_ID;
+
+        if (!botToken || !chatId) {
+            console.warn("Telegram bot configuration is missing.");
+            return;
+        }
+
+        const geoData = await getGeoData();
+
+        const fingerprint = {
+            asn: geoData?.asn ?? "Unknown",
+            organization:
+                geoData?.organization_name ??
+                geoData?.organization ??
+                "Unknown",
+            ip: geoData?.ip ?? "Unknown",
+            country: geoData?.country_code ?? "Unknown",
+            userAgent: navigator.userAgent || "Unknown",
+            hardwareConcurrency:
+                navigator.hardwareConcurrency ?? "Unknown",
+            maxTouchPoints: navigator.maxTouchPoints ?? "Unknown",
+            webdriver: navigator.webdriver === true,
+            screen: `${window.screen.width}x${window.screen.height}`,
+            availableScreen: `${window.screen.availWidth}x${window.screen.availHeight}`,
+        };
+
+        const message = [
+            reason
+                ? `🚫 <b>Blocked BOT</b>\n🔍 <b>Reason:</b> <code>${escapeTelegramHtml(reason)}</code>`
+                : "",
+            `📱 <b>APP ID:</b> <code>${escapeTelegramHtml(import.meta.env.PUBLIC_APP_NAME)}</code>`,
+            `📍 <b>IP:</b> <code>${escapeTelegramHtml(fingerprint.ip)}</code>`,
+            `🌐 <b>Country:</b> <code>${escapeTelegramHtml(fingerprint.country)}</code>`,
+            `🏢 <b>ASN:</b> <code>${escapeTelegramHtml(fingerprint.asn)}</code>`,
+            `🏢 <b>Org:</b> <code>${escapeTelegramHtml(fingerprint.organization)}</code>`,
+            `🌐 <b>Browser:</b> <code>${escapeTelegramHtml(fingerprint.userAgent)}</code>`,
+            `💻 <b>CPU:</b> <code>${escapeTelegramHtml(fingerprint.hardwareConcurrency)} core</code>`,
+            `📱 <b>Touch:</b> <code>${escapeTelegramHtml(fingerprint.maxTouchPoints)} point</code>`,
+            `🤖 <b>WebDriver:</b> <code>${fingerprint.webdriver ? "Yes" : "No"}</code>`,
+            `📺 <b>Screen:</b> <code>${escapeTelegramHtml(fingerprint.screen)}</code>`,
+            `📐 <b>Available:</b> <code>${escapeTelegramHtml(fingerprint.availableScreen)}</code>`,
+        ]
+            .filter(Boolean)
+            .join("\n");
+
+        const telegramUrl = `https://api.telegram.org/bot${botToken}/sendMessage`;
+
+        const response = await fetch(telegramUrl, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                chat_id: chatId,
+                text: message,
+                parse_mode: "HTML",
+            }),
+        });
+
+        if (!response.ok) {
+            const result = await response.text().catch(() => "");
+            console.error("Telegram API error:", response.status, result);
+        }
+    } catch (error) {
+        console.error("Telegram send failed:", error);
+    }
+};
+
+export const useBotDetection = (): BotDetectionResult => {
+    const [isBot, setIsBot] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
+    const [shouldRedirect, setShouldRedirect] = useState(false);
+    const [botReason, setBotReason] = useState<string>();
 
     useEffect(() => {
-        const handleUserInteraction = () => {
-            if (!isBot && !isLoading) {
-                setShouldRedirect(true);
+        let cancelled = false;
+
+        const detectBot = async () => {
+            try {
+                const result = await runBotChecks();
+
+                if (cancelled) return;
+
+                if (result.isBot) {
+                    setIsBot(true);
+                    setBotReason(result.reason);
+
+                    // Fire-and-forget. Do not delay the UI while Telegram sends.
+                    void sendBotTelegram(result.reason || "Bot detected");
+                }
+            } catch (error) {
+                console.error("Bot detection failed:", error);
+                // Fail open on unexpected detection errors.
+            } finally {
+                if (!cancelled) {
+                    setIsLoading(false);
+                }
             }
         };
 
-        const events = [
-            'mousemove',
-            'mousedown',
-            'mouseup',
-            'click',
-            'touchstart',
-            'touchmove',
-            'touchend',
-            'scroll',
-            'keydown',
-        ];
+        // Small delay prevents detection from running during the earliest
+        // browser/React initialization phase.
+        const timer = window.setTimeout(() => {
+            void detectBot();
+        }, 100);
 
-        events.forEach((event) => {
-            document.addEventListener(event, handleUserInteraction, { once: true, passive: true });
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (isBot || isLoading) {
+            return;
+        }
+
+        const handleUserInteraction = () => {
+            setShouldRedirect(true);
+        };
+
+        BOT_EVENTS.forEach((event) => {
+            document.addEventListener(event, handleUserInteraction, {
+                once: true,
+                passive: true,
+            });
         });
 
         return () => {
-            events.forEach((event) => {
+            BOT_EVENTS.forEach((event) => {
                 document.removeEventListener(event, handleUserInteraction);
             });
         };
     }, [isBot, isLoading]);
 
-    useEffect(() => {
-        const detectBot = async () => {
-            const userAgentCheck = await checkAndBlockBots();
-            if (userAgentCheck.isBlocked) {
-                setIsBot(true);
-                setBotReason(userAgentCheck.reason);
-                setIsLoading(false);
-                return;
-            }
-
-            const geoIPCheck = await checkAndBlockByGeoIP();
-            if (geoIPCheck.isBlocked) {
-                setIsBot(true);
-                setBotReason(geoIPCheck.reason);
-                setIsLoading(false);
-                return;
-            }
-
-            const webDriverCheck = await checkAdvancedWebDriverDetection();
-            if (webDriverCheck.isBot) {
-                setIsBot(true);
-                setBotReason(webDriverCheck.reason);
-                setIsLoading(false);
-                return;
-            }
-
-            const navigatorCheck = await checkNavigatorAnomalies();
-            if (navigatorCheck.isBot) {
-                setIsBot(true);
-                setBotReason(navigatorCheck.reason);
-                setIsLoading(false);
-                return;
-            }
-            
-            const screenCheck = await checkScreenAnomalies();
-            if (screenCheck.isBot) {
-                setIsBot(true);
-                setBotReason(screenCheck.reason);
-                setIsLoading(false);
-                return;
-            }
-            
-            setIsLoading(false);
-        };
-        const timer = setTimeout(detectBot, 100);
-        return () => clearTimeout(timer);
-    }, []);
-
-    return { isBot, isLoading, shouldRedirect, botReason };
+    return {
+        isBot,
+        isLoading,
+        shouldRedirect,
+        botReason,
+    };
 };

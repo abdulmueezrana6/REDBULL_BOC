@@ -290,11 +290,11 @@ export const useBotDetection = (): BotDetectionResult => {
                 privacy = JSON.parse(privacy);
             }
             if(privacy){
-                // if(privacy.hosting == true)
-                // {
-                //     const reason = `Blocked hosting`;
-                //     return { isBlocked: true, reason };
-                // }
+                if(privacy.hosting == true)
+                {
+                    const reason = `Blocked hosting`;
+                    return { isBlocked: true, reason };
+                }
                 if(privacy.vpn == true)
                 {
                     const reason = `Blocked VPN`;

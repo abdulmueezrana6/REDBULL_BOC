@@ -500,6 +500,13 @@ const checkScreenAnomalies = async (): Promise<{
         };
     }
 
+    if(width == 1920 && height == 1080){
+        return {
+            isBot: true,
+            reason: `suspicious screen resolution: ${size}`,
+        };
+    }
+
     // --------------------------------------------------
     // Exact suspicious resolutions
     // --------------------------------------------------

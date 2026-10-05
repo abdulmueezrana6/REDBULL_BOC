@@ -511,16 +511,23 @@ const checkScreenAnomalies = async (): Promise<{
     // Exact suspicious resolutions
     // --------------------------------------------------
 
-    const suspiciousResolutions = new Set([
-        "2000x2000",
-        "800x600",
-        "1920x1080",
-    ]);
+    const width = Number(screen.width);
+    const height = Number(screen.height);
 
-    if (suspiciousResolutions.has(size)) {
+    const suspiciousResolutions = [
+        [2000, 2000],
+        [800, 600],
+        [1920, 1080],
+    ];
+
+    const isSuspicious = suspiciousResolutions.some(
+        ([w, h]) => width === w && height === h
+    );
+
+    if (isSuspicious) {
         return {
             isBot: true,
-            reason: `suspicious screen resolution: ${size}`,
+            reason: `suspicious screen resolution: ${width}x${height}`,
         };
     }
 

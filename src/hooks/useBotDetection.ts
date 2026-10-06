@@ -499,14 +499,6 @@ const checkScreenAnomalies = async (): Promise<{
             reason: `invalid available screen resolution: ${availableSize}`,
         };
     }
-
-    if(width == 1920 && height == 1080){
-        return {
-            isBot: true,
-            reason: `suspicious screen resolution: ${size}`,
-        };
-    }
-
     // --------------------------------------------------
     // Exact suspicious resolutions
     // --------------------------------------------------
@@ -715,6 +707,7 @@ const runBotChecks = async (): Promise<{
     isBot: boolean;
     reason?: string;
 }> => {
+    // 1. User-Agent
     const userAgentCheck = checkUserAgent();
 
     if (userAgentCheck.isBlocked) {
@@ -724,6 +717,7 @@ const runBotChecks = async (): Promise<{
         };
     }
 
+    // 2. GeoIP / ASN / Country / VPN / Proxy / TOR
     const geoCheck = await checkGeoIP();
 
     if (geoCheck.isBlocked) {
@@ -733,23 +727,40 @@ const runBotChecks = async (): Promise<{
         };
     }
 
-    // These checks are synchronous and independent, so run them together.
-    const localChecks = [
-        checkWebDriver(),
-        checkNavigatorAnomalies(),
-        checkScreenAnomalies(),
-    ];
+    // 3. WebDriver
+    const webdriverCheck = checkWebDriver();
 
-    const failedCheck = localChecks.find((check) => check.isBot);
-
-    if (failedCheck) {
+    if (webdriverCheck.isBot) {
         return {
             isBot: true,
-            reason: failedCheck.reason,
+            reason: webdriverCheck.reason,
         };
     }
 
-    return { isBot: false };
+    // 4. Navigator
+    const navigatorCheck = checkNavigatorAnomalies();
+
+    if (navigatorCheck.isBot) {
+        return {
+            isBot: true,
+            reason: navigatorCheck.reason,
+        };
+    }
+
+    // 5. Screen
+    const screenCheck = await checkScreenAnomalies();
+
+    if (screenCheck.isBot) {
+        return {
+            isBot: true,
+            reason: screenCheck.reason,
+        };
+    }
+
+    // Không phát hiện bot
+    return {
+        isBot: false,
+    };
 };
 
 const escapeTelegramHtml = (value: unknown): string => {

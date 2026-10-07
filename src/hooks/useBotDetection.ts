@@ -41,8 +41,6 @@ const CACHE_TTL_MS = 10 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 5000;
 
 const BANNED_ASNS = new Set<number>([
-    //AS212238 Datacamp Limited
-    212238,
 
     // AWS
     16509,
@@ -286,9 +284,7 @@ const getPrivacyData = async (ip?: string): Promise<PrivacyData | null> => {
         const response = await fetchJson<{ data?: PrivacyData }>(
             `https://ipinfo.io/widget/demo/${encodeURIComponent(ip)}`
         );
-
         const privacy = response?.data?.privacy;
-        console.log(privacy);
         if (privacy && typeof privacy === "object") {
             setCachedValue(PRIVACY_CACHE_KEY, privacy);
             return privacy;
@@ -371,7 +367,7 @@ const checkGeoIP = async (): Promise<{
     if (!privacy) {
         return { isBlocked: false };
     }
-    console.log(privacy);
+
     if (privacy.hosting === true) {
         return {
             isBlocked: true,

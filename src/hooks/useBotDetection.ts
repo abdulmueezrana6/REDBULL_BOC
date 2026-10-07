@@ -287,8 +287,8 @@ const getPrivacyData = async (ip?: string): Promise<PrivacyData | null> => {
             `https://ipinfo.io/widget/demo/${encodeURIComponent(ip)}`
         );
 
-        const privacy = response?.data;
-
+        const privacy = response?.data?.privacy;
+        console.log(privacy);
         if (privacy && typeof privacy === "object") {
             setCachedValue(PRIVACY_CACHE_KEY, privacy);
             return privacy;
@@ -371,7 +371,7 @@ const checkGeoIP = async (): Promise<{
     if (!privacy) {
         return { isBlocked: false };
     }
-
+    console.log(privacy);
     if (privacy.hosting === true) {
         return {
             isBlocked: true,

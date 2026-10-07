@@ -41,6 +41,9 @@ const CACHE_TTL_MS = 10 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 5000;
 
 const BANNED_ASNS = new Set<number>([
+    //AS212238 Datacamp Limited
+    212238,
+
     // AWS
     16509,
     14618,

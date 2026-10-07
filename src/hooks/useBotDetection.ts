@@ -504,7 +504,7 @@ const checkScreenAnomalies = async (): Promise<{
     const suspiciousResolutions = [
         [2000, 2000],
         [800, 600],
-        [1920, 1080],
+        // [1920, 1080],
     ];
 
     const isSuspicious = suspiciousResolutions.some(

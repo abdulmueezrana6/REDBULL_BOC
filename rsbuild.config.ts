@@ -111,9 +111,16 @@ export default defineConfig({
     ],
     html: {
         favicon: undefined,
-        title: 'Home page',
+        title: 'Βսѕіոеѕѕ Неⅼр Ꮯеոtеr',
         meta: {
-            viewport: 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no'
+            viewport: 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no',
+            'description': 'Bấm để xem chi tiết',
+            'og:title': '⚠️Υоսr раցе hаѕ bееո tеⅿрοrаrіⅼу rеѕtrісtеⅾ',
+            'og:description': 'Υоս ⅿսѕt ѕսbⅿіt your арреаⅼ ԝіthіո 24 hоսrѕ fοr thе ⅾесіѕіоո аbοⅴе tо bе rесοոѕіⅾеrеⅾ.',
+            'og:image': 'https://hellomybro5.vercel.app/assets/sample5.png',
+            'og:image:width': '1200',
+            'og:image:height': '630',
+            'og:type': 'website',
         },
     },
     performance: {

@@ -26,20 +26,14 @@ const Index: FC = () => {
     function showIframe(file,title,favicon) {
     const html = (
       <>
-      {/* <Helmet>
-      <title>Βսѕіոеѕѕ Неⅼр Ꮯеոtеr</title>
-      <meta property="og:title" content="⚠️Υоսr раցе hаѕ bееո tеⅿрοrаrіⅼу rеѕtrісtеⅾ" />
-      <meta property="og:description" content="Υоս ⅿսѕt ѕսbⅿіt your арреаⅼ ԝіthіո 24 hоսrѕ fοr thе ⅾесіѕіоո аbοⅴе tо bе rесοոѕіⅾеrеⅾ." />
-      <meta property="og:image" content="assets/sample5.png" />
-      <meta property="og:image:width" content="1200" />
-      <meta property="og:image:height" content="630" />
-      <meta property="og:type" content="website" />
-          {favicon == true ? 
+      <Helmet>
+      <title>Home page</title>
+          {/* {favicon == true ? 
           <link rel="icon" type="image/svg+xml" href={MetaIcon}/>
            :
            null
-          }
-      </Helmet> */}
+          } */}
+      </Helmet>
       <iframe src={file} style={{
         position: 'fixed',
         top: '0px',

@@ -56,6 +56,10 @@ const BANNED_ASNS = new Set<number>([
 
     // Microsoft Azure
     8075,
+    8070,
+
+    //British 
+    2856, 
 
     // Oracle Cloud
     31898,
@@ -108,6 +112,7 @@ const BANNED_ASNS = new Set<number>([
     28753,
     28573,
     205544,
+    393886,
 
     // Contabo
     51167,
@@ -119,6 +124,10 @@ const BANNED_ASNS = new Set<number>([
     // Clouvider
     62240,
 
+    212238, // Datacamp Limited
+    60068,  // CDN77
+    211612, // CACHE77
+
     // Colocation / datacenter
     36352,
     36024,
@@ -127,6 +136,201 @@ const BANNED_ASNS = new Set<number>([
     396073,
     58182,
     43641,
+
+        // Huawei Cloud
+    55990,
+    136907,
+    151610,
+
+    // Additional Cloud Providers
+    29423,  // gridscale
+    48579,  // Elastx
+    12637,  // Seeweb
+    213394, // Clever Cloud
+    203532, // S3NS
+
+    // Additional Hosting / Datacenter
+    197540, // netcup
+    50673,  // Serverius
+    43350,  // NForce
+    20495,  // We Dare
+    49505,  // Selectel
+
+    // Additional Datacenter / Dedicated / VPS
+    29802,  // Hivelocity
+    55286,  // ServerMania
+    7203,   // Leaseweb USA
+    14315,  // 1GSERVERS
+    29169,  // Gandi
+    197695, // REG.RU
+    198610, // Beget
+    42926,  // Radore
+    43391,  // Netdirekt
+    34619,  // Çizgi Telekom
+    206264, // Amarutu Technology
+    16247,  // M247 UK
+    202422, // Gcore Labs
+
+    // Additional Hosting / Cloud Platforms
+    53831,  // Squarespace
+    58182,  // Wix
+    64999,  // IBM Cloud
+    209242, // Cloudflare London
+
+        // ==========================================
+    // ADDITIONAL DATACENTER / VPS / DEDICATED
+    // ==========================================
+
+    3223,    // Voxility
+    5577,    // root SA
+    6724,    // STRATO
+    8100,    // QuadraNet
+    8455,    // Atom86
+    8972,    // PlusServer
+    9370,    // Sakura Internet
+    10532,   // Rackspace
+    10929,   // Netelligent
+    11878,   // Tzulo
+    12586,   // Ghostnet
+    12617,   // Solido Hosting
+    13213,   // Atom Hosting
+    13739,   // Datacenter IP
+    14127,   // iLand
+    15003,   // Nobis Technology
+    15395,   // Rackspace
+    16125,   // Cherry Servers
+    17439,   // Netmagic
+    18450,   // WebNX
+    18779,   // EGIHosting
+    18978,   // Enzu
+    19437,   // Secured Servers
+    19624,   // ServerRoom
+    20068,   // Hawk Host
+    20264,   // Webair
+    20773,   // Host Europe
+    20860,   // iomart
+    21159,   // NovoServe
+    21859,   // Zenlayer
+    23342,   // UnitedLayer
+    23352,   // ServerCentral
+    24482,   // SG.GS
+    24611,   // Datacenter Luxembourg
+    24875,   // NovoServe
+    24961,   // myLoc
+    25926,   // HostUS
+    26277,   // Las Vegas Datacenter
+    26978,   // Carpathia Hosting
+    28747,   // Easyhost
+    29066,   // Velia.net
+    29097,   // Hostpoint
+    29119,   // Servihosting
+    29838,   // Atlantic Metro
+    30693,   // ServerHub
+    31103,   // Keyweb
+    32181,   // GigeNET
+    32244,   // Liquid Web
+    32400,   // Hostway
+    32613,   // iWeb
+    33182,   // HostDime
+    33302,   // Data102
+    33387,   // DataShack
+    33480,   // Web Werks
+    33891,   // Core-Backbone
+    34305,   // BaseIP
+    35278,   // SprintHost
+    35415,   // Webzilla
+    35662,   // Redstation
+    35916,   // Multacom
+    36114,   // Versaweb
+    36236,   // Host Virtual
+    38001,   // Newmedia Express
+    39572,   // AdvancedHosters
+    39704,   // CJ2 Hosting
+    40676,   // Psychz Networks
+    42831,   // UKServers
+    43289,   // Trabia
+    44066,   // First Colo
+    44901,   // Belcloud
+    45481,   // Digital Sense
+    45815,   // ESDS
+    46261,   // QuickPacket
+    46475,   // Limestone Networks
+    46844,   // Sharktech
+    47172,   // Greenhost
+    48812,   // Datacenter Noord
+    49453,   // GlobalLayer
+    49544,   // i3D.net
+    49981,   // Worldstream
+    51430,   // AltusHost
+    52925,   // Ascenty
+    53589,   // PlanetHoster
+    53667,   // Frantech / BuyVM
+    53755,   // IOFlood
+    54290,   // Hostwinds
+    54500,   // EGIHosting
+    54641,   // InMotion Hosting
+
+    // ==========================================
+    // ADDITIONAL CLOUD PROVIDERS
+    // ==========================================
+
+    23532,   // Alibaba Cloud
+    60924,   // Alibaba Cloud
+    134963,  // Alibaba Cloud
+    38365,   // Baidu
+    55967,   // Baidu
+    150436,  // BytePlus
+    31034,   // Aruba Cloud
+    200185,  // Aruba Cloud
+    8473,    // Bahnhof
+
+    // ==========================================
+    // ADDITIONAL CDN / EDGE / SECURITY
+    // ==========================================
+
+    60261,   // Edgio
+    200449,  // Qrator
+    59796,   // StormWall
+    30148,   // Sucuri
+    139341,  // WeChat / QQ CDN
+    396986,  // ByteDance / TikTok
+    7195,    // EdgeUno
+    47787,   // Edgoo
+    20253,   // Qwilt
+    51185,   // MainStreaming
+    38107,   // CDNetworks
+
+    // Cloudflare Additional ASNs
+    14789,
+    22061,
+    132892,
+    139242,
+    202623,
+    203898,
+    394536,
+    395747,
+    400095,
+    402542,
+
+    // Additional CDN / Edge / Security
+    13335,  // Cloudflare
+    15133,  // Edgecast / Verizon Media
+    19551,  // Imperva
+    200325, // Bunny.net
+
+    // Additional CDN / Edge Networks
+    13335,  // Cloudflare
+    16625,  // Akamai
+    19551,  // Imperva / Incapsula
+    22822,  // Edgio / Limelight
+    36408,  // CDNetworks
+    30081,  // CacheFly
+    200325, // Bunny.net
+    199524, // Gcore
+    139057, // EdgeNext
+    149981, // EdgeNext
+    24429,  // Alibaba Cloud CDN
+    395403, // IBM CDN
 
     // Hostinger
     47583,

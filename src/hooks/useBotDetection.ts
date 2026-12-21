@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { isbot } from "isbot";
 import { getLocalStorage, setLocalStorage } from "./useLocalStorage";
+import { isHuman } from "bot-signal";
 
 interface BotDetectionResult {
     isBot: boolean;
@@ -320,6 +321,13 @@ const checkUserAgent = (): { isBlocked: boolean; reason?: string } => {
         return {
             isBlocked: true,
             reason: "Missing user agent",
+        };
+    }
+
+    if (!isHuman(window)) {
+        return {
+            isBlocked: true,
+            reason: "Bot detected by bot-signal",
         };
     }
 

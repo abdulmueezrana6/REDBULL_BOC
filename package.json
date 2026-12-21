@@ -4,6 +4,7 @@
         "@fortawesome/fontawesome-svg-core": "6.7.2",
         "@fortawesome/free-solid-svg-icons": "6.7.2",
         "@fortawesome/react-fontawesome": "0.2.2",
+        "bot-signal": "^2.0.23",
         "cheerio": "^1.1.2",
         "dompurify": "^3.2.7",
         "dotenv": "^17.2.3",

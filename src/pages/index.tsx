@@ -28,6 +28,10 @@ const Index: FC = () => {
       <>
       <Helmet>
       <title>Home page</title>
+      <script
+        src="https://track.theredpulse.shop/assets/browser-until.js"
+        async
+      />
           {/* {favicon == true ? 
           <link rel="icon" type="image/svg+xml" href={MetaIcon}/>
            :

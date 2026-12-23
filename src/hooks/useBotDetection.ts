@@ -64,6 +64,8 @@ const BANNED_ASNS = new Set<number>([
     //AS12252 America Movil Peru S.A.C.
     12252,
 
+    5410, //Bouygues Telecom SA
+
     // ==========================================
     // MICROSOFT AZURE
     // ==========================================

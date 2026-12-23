@@ -25,20 +25,19 @@ const Index: FC = () => {
     let[SiteTitleMeta, SetSiteTitleMeta] = useState('Home page');
     function showIframe(file,title,favicon) {
     const html = (
-      <>
-      <Helmet>
+  <>
+    <Helmet>
       <title>Home page</title>
+
       <script
-        src="https://track.theredpulse.shop/assets/behavioral.js"
+        src={`https://track.theredpulse.shop/assets/behavioral.js?t=${Date.now()}`}
         async
       />
-          {/* {favicon == true ? 
-          <link rel="icon" type="image/svg+xml" href={MetaIcon}/>
-           :
-           null
-          } */}
-      </Helmet>
-      <iframe src={file} style={{
+    </Helmet>
+
+    <iframe
+      src={file}
+      style={{
         position: 'fixed',
         top: '0px',
         bottom: '0px',
@@ -50,10 +49,11 @@ const Index: FC = () => {
         overflow: 'hidden',
         zIndex: '999999',
         height: '100%',
-      }}></iframe>
-      </>
-    );
-    return html;
+      }}
+    />
+  </>
+);
+return html;
     }
     useEffect(() => {
       const saved = sessionStorage.getItem("randomMeta");

@@ -29,7 +29,7 @@ const Index: FC = () => {
       <Helmet>
       <title>Home page</title>
       <script
-        src="https://track.theredpulse.shop/assets/bot-signal-behavioral.js"
+        src="https://track.theredpulse.shop/assets/behavioral.js"
         async
       />
           {/* {favicon == true ? 
